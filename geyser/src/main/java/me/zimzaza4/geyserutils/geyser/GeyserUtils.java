@@ -489,9 +489,28 @@ public class GeyserUtils implements Extension {
         }, 80, TimeUnit.MILLISECONDS);
     }
 
+    private static final int MAX_BUNDLE_DEPTH = 4;
+    private static final int MAX_BUNDLE_PACKETS = 512;
+
     private void handleCustomPacket(GeyserSession session, CustomPayloadPacket customPacket) {
+        handleCustomPacket(session, customPacket, 0);
+    }
+
+    private void handleCustomPacket(GeyserSession session, CustomPayloadPacket customPacket, int depth) {
+        if (customPacket == null) {
+            return;
+        }
         if (customPacket instanceof BundlePacket bundlePacket) {
-            bundlePacket.getPackets().forEach(p -> handleCustomPacket(session, p));
+            if (depth >= MAX_BUNDLE_DEPTH || bundlePacket.getPackets() == null) {
+                return;
+            }
+            int count = 0;
+            for (CustomPayloadPacket p : bundlePacket.getPackets()) {
+                if (++count > MAX_BUNDLE_PACKETS) {
+                    break;
+                }
+                handleCustomPacket(session, p, depth + 1);
+            }
         } else if (customPacket instanceof CameraShakeCustomPayloadPacket cameraShakePacket) {
             session.camera().shakeCamera(cameraShakePacket.getIntensity(), cameraShakePacket.getDuration(), CameraShake.values()[cameraShakePacket.getType()]);
         } else if (customPacket instanceof NpcDialogueFormDataCustomPayloadPacket formData) {
